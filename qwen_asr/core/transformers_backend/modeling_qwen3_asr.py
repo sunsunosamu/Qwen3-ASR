@@ -14,7 +14,7 @@
 # limitations under the License.
 import math
 from dataclasses import dataclass
-from typing import Callable, Optional, Union
+from typing import Callable, Optional, Union, List
 
 import numpy as np
 import torch
@@ -1326,7 +1326,7 @@ class Qwen3ASRForConditionalGeneration(Qwen3ASRPreTrainedModel, GenerationMixin)
         self,
         input_ids: Optional[torch.Tensor] = None,
         max_new_tokens: int = 4096,
-        eos_token_id: int | list[int] = [151645, 151643],
+        eos_token_id: Union[int, List[int]] = [151645, 151643],
         **kwargs,
     ):
         shared_kwargs = {}
