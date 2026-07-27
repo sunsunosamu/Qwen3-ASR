@@ -226,6 +226,7 @@ class Qwen3ASRTextConfig(PretrainedConfig):
 
     model_type = "qwen3_asr_text"
     base_config_key = "text_config"
+    ignore_keys_at_rope_validation = {"interleaved", "mrope_interleaved", "mrope_section"}
 
     def __init__(
         self,
@@ -246,6 +247,7 @@ class Qwen3ASRTextConfig(PretrainedConfig):
         rope_scaling=None,
         attention_bias=False,
         attention_dropout=0.0,
+        pad_token_id=None,
         **kwargs,
     ):
         self.vocab_size = vocab_size
@@ -269,6 +271,7 @@ class Qwen3ASRTextConfig(PretrainedConfig):
         self.rope_scaling = rope_scaling
         self.attention_bias = attention_bias
         self.attention_dropout = attention_dropout
+        self.pad_token_id = pad_token_id
         # Validate the correctness of rotary position embeddings parameters
         # BC: if there is a 'type' field, move it to 'rope_type'.
         if self.rope_scaling is not None and "type" in self.rope_scaling:
@@ -333,6 +336,7 @@ class Qwen3ASRThinkerConfig(PretrainedConfig):
         audio_token_id=151646,
         audio_start_token_id=151647,
         user_token_id=872,
+        pad_token_id=None,
         initializer_range=0.02,
         **kwargs,
     ):
@@ -353,6 +357,7 @@ class Qwen3ASRThinkerConfig(PretrainedConfig):
             text_config = Qwen3ASRTextConfig()
         self.text_config = text_config
         self.audio_token_id = audio_token_id
+        self.pad_token_id = text_config.pad_token_id if pad_token_id is None else pad_token_id
 
 
 class Qwen3ASRConfig(PretrainedConfig):
@@ -400,12 +405,12 @@ class Qwen3ASRConfig(PretrainedConfig):
         support_languages=None,
         **kwargs,
     ):
-        super().__init__(**kwargs)
         if thinker_config is None:
             thinker_config = {}
 
         self.thinker_config = Qwen3ASRThinkerConfig(**thinker_config)
         self.support_languages = support_languages
+        super().__init__(**kwargs)
 
     def get_text_config(self, decoder=False) -> "PretrainedConfig":
         """
@@ -419,7 +424,11 @@ class Qwen3ASRConfig(PretrainedConfig):
         # Overridden for deeply nested config like Qwen2.5-Omni. We don't have any omni model
         # except for Qwen yet. This has to be generalized if more deeply nested configs are
         # added. NOTE: currently method used only by vLLM
-        return self.thinker_config.get_text_config()
+        thinker_config = getattr(self, "thinker_config", None)
+        if thinker_config is None:
+            thinker_config = Qwen3ASRThinkerConfig()
+            self.thinker_config = thinker_config
+        return thinker_config.get_text_config()
 
 
 __all__ = ["Qwen3ASRConfig", "Qwen3ASRThinkerConfig", "Qwen3ASRAudioEncoderConfig"]
